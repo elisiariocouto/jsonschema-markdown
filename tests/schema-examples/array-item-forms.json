@@ -1,0 +1,87 @@
+{
+    "title": "Array items and untyped properties",
+    "description": "Tuple and boolean items, untyped values and unions containing arrays.",
+    "type": "object",
+    "properties": {
+        "coords": {
+            "type": "array",
+            "items": [
+                {
+                    "type": "number"
+                },
+                {
+                    "type": "number"
+                }
+            ]
+        },
+        "pair": {
+            "type": "array",
+            "items": [
+                {
+                    "type": "string"
+                },
+                {
+                    "type": "integer"
+                }
+            ]
+        },
+        "mixed": {
+            "type": "array",
+            "items": [
+                true,
+                {
+                    "enum": [
+                        "on",
+                        "off"
+                    ]
+                },
+                false
+            ]
+        },
+        "anything": {
+            "type": "array",
+            "items": true
+        },
+        "empty": {
+            "type": "array",
+            "items": false
+        },
+        "bounded": {
+            "type": "array",
+            "prefixItems": [
+                {
+                    "type": "string"
+                }
+            ],
+            "items": false
+        },
+        "value": {
+            "description": "No type given"
+        },
+        "array_or_integer": {
+            "type": [
+                "array",
+                "integer"
+            ],
+            "items": {
+                "type": "string"
+            }
+        },
+        "optional": {
+            "type": [
+                "integer",
+                "array",
+                "null"
+            ],
+            "items": {
+                "type": "boolean"
+            }
+        },
+        "existing_union": {
+            "type": [
+                "integer",
+                "string"
+            ]
+        }
+    }
+}

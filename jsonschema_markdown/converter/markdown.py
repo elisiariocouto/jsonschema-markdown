@@ -847,8 +847,17 @@ def _process_conditionals(conditionals: list, defs: dict) -> dict:
     return conditional_properties
 
 
+def _describe_tuple_item(item: dict | bool, defs: dict) -> str:
+    if item is True:
+        return "Any type"
+    if item is False:
+        return "Not allowed"
+    type_name, details = _get_property_details(item.get("type"), item, defs)
+    return details or type_name
+
+
 def _get_property_details(
-    property_type: str, property_details: dict, defs: dict
+    property_type: str | list | None, property_details: dict, defs: dict
 ) -> tuple[str, str]:
     """
     Get the possible values for a property.
@@ -868,6 +877,17 @@ def _get_property_details(
                 return f"{base_type} or `null`", base_details
             return base_type, base_details
         types = " or ".join(f"`{t}`" for t in property_type)
+        if "array" in non_null and "items" in property_details:
+            _, values = _get_property_details("array", property_details, defs)
+            if values:
+                array = (
+                    f"array of {values}"
+                    if isinstance(property_details["items"], dict)
+                    else f"array ({values})"
+                )
+                return types, " or ".join(
+                    array if t == "array" else t for t in property_type
+                )
         return types, ""
 
     # Check if the property is a reference
@@ -884,11 +904,26 @@ def _get_property_details(
         # new_type = property_details["additionalProperties"].get("type")
         # return new_type, new_type
 
+    if property_type is None and "items" in property_details:
+        property_type = "array"
+
     if "enum" in property_details:
         return (
-            f"`{property_type}`",
+            f"`{property_type}`" if property_type else "",
             " ".join([f"`{value!s}`" for value in property_details["enum"]]),
         )
+
+    items = property_details.get("items")
+    if isinstance(items, list):
+        return f"`{property_type}`", ", ".join(
+            _describe_tuple_item(item, defs) for item in items
+        )
+    if items is True:
+        return f"`{property_type}`", "Any type"
+    if items is False:
+        if "prefixItems" in property_details:
+            return f"`{property_type}`", "No additional items"
+        return f"`{property_type}`", "Empty array"
 
     # Handle array-like properties
     if any(key in property_details for key in ["oneOf", "anyOf", "allOf"]):
@@ -981,5 +1016,7 @@ def _get_property_details(
                 return f"`{property_type}`", property_type
         else:
             return f"`{property_type}`", property_type
+    elif property_type is None:
+        return "Any type", ""
     else:
         return f"`{property_type}`", property_type
