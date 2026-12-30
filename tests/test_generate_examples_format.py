@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from jsonschema_markdown.converter.markdown import _format_example
@@ -78,3 +80,14 @@ def test_sort_yaml_keys_only_affects_yaml():
     # Text format should be unaffected
     text_result = _format_example(example, "text", sort_yaml_keys=False)
     assert "```\n{" in text_result
+
+
+@pytest.mark.parametrize(
+    "example", [[{"active": True, "note": None}], ["green", "blue"]]
+)
+def test_json_array_example_round_trips(example):
+    formatted = _format_example(example, "json")
+    assert formatted.startswith("```json\n")
+    assert formatted.endswith("\n```")
+    block = formatted.removeprefix("```json\n").removesuffix("\n```")
+    assert json.loads(block) == example
