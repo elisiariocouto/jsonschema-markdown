@@ -30,7 +30,7 @@ def _type_matches(prop_type: str | list | None, target: str) -> bool:
 
 def _format_example(example, examples_format, sort_yaml_keys=False):
     """
-    Format the example based on the examples_format. Only works for dict.
+    Format examples as fenced code blocks, preserving raw string examples.
     """
 
     try:
@@ -40,7 +40,7 @@ def _format_example(example, examples_format, sort_yaml_keys=False):
             else:
                 return f"```yaml\n{example}\n```"
         elif examples_format == "json":
-            if isinstance(example, dict):
+            if isinstance(example, (dict, list)):
                 return (
                     f"```json\n{json.dumps(example, indent=2, ensure_ascii=False)}\n```"
                 )
