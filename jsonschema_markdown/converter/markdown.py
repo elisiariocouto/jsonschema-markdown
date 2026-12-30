@@ -868,6 +868,16 @@ def _get_property_details(
                 return f"{base_type} or `null`", base_details
             return base_type, base_details
         types = " or ".join(f"`{t}`" for t in property_type)
+        if "array" in non_null and "items" in property_details:
+            _, items_desc = _get_property_details("array", property_details, defs)
+            if items_desc:
+                array_desc = (
+                    "empty array"
+                    if property_details["items"] is False
+                    else f"array of {items_desc}"
+                )
+                parts = [array_desc if t == "array" else t for t in property_type]
+                return types, " or ".join(parts)
         return types, ""
 
     # Check if the property is a reference
@@ -900,7 +910,24 @@ def _get_property_details(
         return f"`{property_type}`", "Any type"
 
     if "items" in property_details:
-        if any(key in property_details["items"] for key in ["oneOf", "anyOf", "allOf"]):
+        items = property_details["items"]
+        if isinstance(items, bool):
+            return f"`{property_type}`", "Any type" if items else "Empty array"
+        if isinstance(items, list):
+            item_descriptions = []
+            for item_schema in items:
+                if isinstance(item_schema, bool):
+                    item_descriptions.append("Any type" if item_schema else "Empty")
+                elif isinstance(item_schema, dict):
+                    _, item_desc = _get_property_details(
+                        item_schema.get("type"), item_schema, defs
+                    )
+                    item_descriptions.append(item_desc or "Any type")
+            return (
+                f"`{property_type}`",
+                ", ".join(item_descriptions) if item_descriptions else "Any type",
+            )
+        if any(key in items for key in ["oneOf", "anyOf", "allOf"]):
             t, d = _handle_array_like_property(
                 property_type, property_details["items"], defs, is_array=True
             )
@@ -982,4 +1009,6 @@ def _get_property_details(
         else:
             return f"`{property_type}`", property_type
     else:
+        if property_type is None:
+            return "", "Any type"
         return f"`{property_type}`", property_type
