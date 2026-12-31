@@ -75,3 +75,88 @@ def test_cli_rejects_non_object_json(document):
         "Invalid value for 'FILENAME': expected a JSON object at the top level"
         in result.output
     )
+
+
+@pytest.mark.parametrize("value", [False, 0, "", None, [], 42, True, "example"])
+def test_cli_documents_constant_values(value):
+    import json
+
+    result = CliRunner().invoke(
+        cli, ["-", "--no-footer"], input=json.dumps({"const": value})
+    )
+
+    assert result.exit_code == 0
+    assert f"**Possible Values:** {json.dumps(value)}" in result.output
+
+
+def test_cli_omits_possible_values_when_no_const_is_present():
+    result = CliRunner().invoke(cli, ["-", "--no-footer"], input='{"type": "string"}')
+
+    assert result.exit_code == 0
+    assert "**Possible Values:**" not in result.output
+
+
+def test_cli_documents_empty_object_constant_and_property_restriction():
+    result = CliRunner().invoke(
+        cli,
+        ["-", "--no-footer"],
+        input='{"type":"object","const":{},"additionalProperties":false}',
+    )
+    assert result.exit_code == 0
+    assert "Additional properties are not allowed." in result.output
+    assert "**Possible Values:** {}" in result.output
+
+
+@pytest.mark.parametrize("additional_properties", [{}, True, {"type": "string"}])
+@pytest.mark.parametrize("const", [{}, {"mode": "auto"}])
+def test_cli_does_not_warn_for_allowed_additional_properties(
+    additional_properties, const
+):
+    import json
+
+    document = {
+        "type": "object",
+        "const": const,
+        "additionalProperties": additional_properties,
+    }
+    result = CliRunner().invoke(cli, ["-", "--no-footer"], input=json.dumps(document))
+
+    assert result.exit_code == 0
+    assert "Additional properties are not allowed." not in result.output
+    assert f"**Possible Values:** {json.dumps(const)}" in result.output
+
+
+def test_cli_preserves_property_documentation_with_constant():
+    import json
+
+    document = {
+        "type": "object",
+        "const": {},
+        "properties": {
+            "legacyMode": {
+                "type": "boolean",
+                "deprecated": True,
+                "description": "Removed in v2",
+            },
+        },
+        "additionalProperties": False,
+    }
+    result = CliRunner().invoke(cli, ["-", "--no-footer"], input=json.dumps(document))
+
+    assert result.exit_code == 0
+    assert "Additional properties are not allowed." in result.output
+    assert "**Possible Values:** {}" in result.output
+    assert "legacyMode" in result.output
+    assert "Removed in v2" in result.output
+    assert "| Property |" in result.output
+
+
+def test_cli_documents_truthy_constant_with_boolean_property_schema():
+    result = CliRunner().invoke(
+        cli,
+        ["-", "--no-footer"],
+        input='{"type":"object","const":{"mode":"auto"},"properties":{"mode":{"type":"string"},"legacyMode":false}}',
+    )
+
+    assert result.exit_code == 0, result.exception
+    assert '**Possible Values:** {"mode": "auto"}' in result.output

@@ -490,8 +490,12 @@ def _create_definition_table(schema: dict, defs: dict, hide_empty_columns: bool)
     markdown = ""
 
     # Add a warning before the table to indicate if additional properties are allowed
-    if not schema.get("additionalProperties", True):
+    if schema.get("additionalProperties") is False:
         markdown += "> ⚠️ Additional properties are not allowed.\n\n"
+
+    if "const" in schema:
+        logger.debug("Creating const markdown")
+        markdown += create_const_markdown(schema)
 
     if not schema.get("properties"):
         return markdown

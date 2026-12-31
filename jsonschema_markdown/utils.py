@@ -1,3 +1,6 @@
+import json
+
+
 def create_enum_markdown(schema: dict) -> str:
     """
     Create markdown for enum values.
@@ -14,7 +17,7 @@ def create_const_markdown(schema: dict) -> str:
     Create markdown for const values.
     """
 
-    return f"**Possible Values:** {schema.get('const', '?')}\n\n"
+    return f"**Possible Values:** {json.dumps(schema['const'], ensure_ascii=False)}\n\n"
 
 
 def sort_properties(schema: dict) -> dict:
